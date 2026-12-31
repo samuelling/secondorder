@@ -8,7 +8,8 @@ function gene(seed) {
   let s = seed >>> 0;
   const R = () => (s = (s * 69069 + 1) % 2 ** 32) / 2 ** 32, P = a => a[R() * a.length | 0], W = () => (P(SY1) + P(SY2)).toUpperCase();
   R(); R(); R();
-  const g = { seed: seed >>> 0, key: R() * 12 | 0, tempo: R(), A: [...P(PROGS)].map(Number), B: [...P(PROGS)].map(Number), ma: P(MASKS), mb: P(MASKS) };
+  const g = { seed: seed >>> 0, key: R() * 12 | 0, tempo: R() }, i = R() * 16 | 0;
+  g.A = [...PROGS[i]].map(Number); g.B = [...PROGS[(i + 1 + R() * 15 | 0) % 16]].map(Number); g.ma = P(MASKS); g.mb = P(MASKS);
   g.st = P([0, 2, 4]);
   g.ct = Array.from({ length: 32 }, () => P([-2, -1, -1, 1, 1, 2]));
   g.title = W(); g.crew = W();
