@@ -1,0 +1,5 @@
+// stems.js tier idiom seed : level of every instrument while it is playing, to balance a mix by numbers
+const render = require('./render.js'), { compose } = require('./dump.js'); const [, , t, i, s] = process.argv;
+const S0 = compose(+t, +i, parseInt(s, 16)), ins = [...new Set(S0.ev.map(e => e[1]))]; const out = [];
+for (const n of ins) { const q = render(+t, +i, parseInt(s, 16), [n], 22050, 1); const w = 2205, r = []; for (let k = 0; k + w < q.L.length; k += w) { let e = 0, h = 0, l = 0; for (let j = 0; j < w; j++) { const x = (q.L[k + j] + q.R[k + j]) / 2; h = x - l; l = x; e += x * x; } r.push(10 * Math.log10(e / w + 1e-12)); } r.sort((a, b) => b - a); let pk = 0; for (const x of q.L) pk = Math.max(pk, Math.abs(x)); out.push([n, S0.ev.filter(e => e[1] == n).length, r[r.length * .02 | 0].toFixed(0), r[Math.min(r.length - 1, r.filter(x => x > -55).length >> 1)].toFixed(0), pk.toFixed(2)]); }
+console.log(S0.label); for (const o of out.sort((a, b) => b[2] - a[2])) console.log('  ' + o[0].padEnd(7), String(o[1]).padStart(5), 'loud', o[2], 'median', o[3], 'pk', o[4]);

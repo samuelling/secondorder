@@ -1,0 +1,3 @@
+// survey.js tier seed [amp] : render every idiom of a size and measure it
+const render = require('./render.js'), wav = require('./wav.js'), { load } = require('./dump.js'), { execFileSync } = require('child_process');
+const [, , t, s, only] = process.argv; load(+t).forEach((sp, i) => { if (only && !only.split(',').includes(String(i))) return; const q = render(+t, i, parseInt(s, 16)); let bad = 0; for (const x of q.L) if (!Number.isFinite(x)) bad++; const f = `/tmp/sv_${t}_${i}.wav`; wav(f, q.L, q.R, q.sr); console.log(`[${i}] ${q.S.label} ${q.ms}ms`, bad ? 'NONFINITE ' + bad : ''); console.log(execFileSync('python3', [__dirname + '/an.py', f]).toString().trimEnd()); });

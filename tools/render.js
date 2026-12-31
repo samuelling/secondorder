@@ -1,0 +1,5 @@
+// render.js tier idiom seed out.wav [solo,instruments] : offline render of a whole song, faster than real time
+const fs = require('fs'), wav = require('./wav.js'), { compose, load } = require('./dump.js');
+const ENG = { 40: () => require('../src/eng40.js').engine40, 400: () => require('../src/synth.js').engine, 4000: () => require('../src/synth.js').engine, 40000: () => require('../src/synth.js').engine };
+module.exports = (t, i, seed, solo, sr = 44100) => { const S = compose(t, i, seed); if (solo) S.ev = S.ev.filter(e => solo.includes(e[1])); const E = ENG[t]()(S, sr), n = Math.min(E.total, (S.rows * S.sec + 3) * sr | 0), L = new Float32Array(n), R = new Float32Array(n), T = Date.now(); for (let p = 0; p < n; p += 2048) { const a = L.subarray(p, Math.min(n, p + 2048)), b = R.subarray(p, Math.min(n, p + 2048)); E.render(a, b, a.length); } return { S, L, R, sr, ms: Date.now() - T, E }; };
+if (require.main === module) { const [, , t, i, s, o, solo] = process.argv, q = module.exports(+t, +i, parseInt(s, 16), solo && solo.split(',')); wav(o, q.L, q.R, q.sr); console.log(q.S.label, q.S.bpm, 'bpm', (q.L.length / q.sr).toFixed(0) + 's in', q.ms, 'ms'); }
