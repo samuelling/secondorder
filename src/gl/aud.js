@@ -1,7 +1,7 @@
 // everything the band needs, in one closure, so the same source runs here (to compose) and in the worker (to play)
 const AUD = () => {
 /*BAND*/
-const compose = (sd, ix) => { const r = sub(sd, 77), sp = ix != null ? IDI[ix] : IDI[r() * IDI.length | 0]; return sp.write(kit(sd, sp)); };
+const compose = (sd, ix) => { const r = sub(sd, 400 + SALT), sp = ix != null ? IDI[ix] : IDI[r() * IDI.length | 0]; return sp.write(kit(sd, sp)); };
 return { compose, engine, gene, sound: SOUND, idioms: IDI.map(x => x.label), ids: IDI.map(x => x.id) };
 };
 const WORK = (A, me) => {

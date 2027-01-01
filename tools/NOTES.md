@@ -9,3 +9,9 @@
 - Next seed in the set, at every size: (seed * 48271 + 11) >>> 0.
 - Tier <-> page messages: {so:'start',seed,idiom}|{so:'next'}|{so:'scene',c}|{so:'visible',v}|{so:'mute',v}|{so:'pause',v}; tiers post {so:1,tier,seed,title,label,pos,rows,bpm,part,c,hold,playing}.
 - Budget rule: 4K and 40K are file size. 400K, 4M, 40M: file plus everything it builds and keeps (samples, textures, meshes, tables, simulation state). Frames in flight do not count.
+- Big sizes: `node src/gl/build.js <400k|4m|40m> [dev]` -> t/<tier>.html (packed) or t/dev-<tier>.html (readable, git-ignored, used by the tools below).
+- Frames of any scene: `python3 tools/sheet.py 4m "demon:4,belt:5" out.png --size 640x360 --cols 2 --seed DECADE`; sketch a shader: `tools/try.py`.
+- Really play one in headless Chrome: `python3 tools/play.py "40m.html#DECADE" 20 out.png`. Walk the page: `python3 tools/test-site.py` (needs `python3 -m http.server 8123` in the parent folder).
+- Contact sheet pictures: `python3 tools/shots60.py [tier]`. Page data: `node src/site/build.js` (KEPT in there is copied from the demos' own meters; update it when samples, textures or grids change).
+- Each size picks its idiom from its own random stream: 40K sub(seed,77), 400K/4M/40M sub(seed,400..402).
+- The page owns the AudioContext (window.soAC) and makes a fresh one during the click that changes size.

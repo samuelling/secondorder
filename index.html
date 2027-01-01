@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Second Order</title>
+<meta name="description" content="One number goes in, five demos come out, each with ten times the room of the one before. 4 KB to 40 MB, nothing recorded, nothing drawn.">
+<meta property="og:title" content="Second Order">
+<meta property="og:description" content="One number goes in, five demos come out, each with ten times the room of the one before.">
+<meta property="og:image" content="https://linglab.org/secondorder/shots/40m-9.webp">
+<meta name="theme-color" content="#0000aa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2300a' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff5' d='M2 12h1v2H2zM4 11h2v3H4zM7 8h3v6H7zM11 2h4v12h-4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Instrument+Sans:wght@400..700&family=Press+Start+2P&family=VT323&display=swap">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header>
+  <h1>Second<br>Order</h1>
+  <p class="lead">One number goes in and five demos come out, each with ten times the room of the one before. Nothing in them was recorded, drawn or downloaded: every sound and picture is worked out from the number, on your machine, while you watch.</p>
+  <a class="sq how" href="#how">How it works</a>
+  <a class="sq first" href="https://linglab.org/demovoyager/magnitude/"><span>The first one</span>Orders of Magnitude</a>
+</header>
+
+<div class="sizes" role="tablist" aria-label="Size">
+  <button role="tab" data-t="4k"><b>4K</b><span>1995</span></button>
+  <button role="tab" data-t="40k"><b>40K</b><span>1997</span></button>
+  <button role="tab" data-t="400k"><b>400K</b><span>2003</span></button>
+  <button role="tab" data-t="4m"><b>4M</b><span>2012</span></button>
+  <button role="tab" data-t="40m"><b>40M</b><span>2026</span></button>
+</div>
+
+<main>
+  <div class="stage" id="stage"><div id="fr"></div><p id="nap" hidden>Pictures rest while you read. The music keeps going.</p></div>
+
+  <div class="deck">
+    <div class="now" aria-live="polite"><b id="ti">&nbsp;</b><span id="by"></span><span id="sc"></span></div>
+    <div class="ctl">
+      <button id="nx">Next song</button><button id="mu" aria-pressed="false">Mute</button><button id="fu">Full screen</button>
+      <form id="sf"><label for="se">Seed</label><input id="se" maxlength="8" size="9" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Play it</button></form><button id="rn">Random seed</button>
+    </div>
+  </div>
+
+  <div class="bytes">
+    <div class="strip" id="strip"></div>
+    <p class="leg" id="leg"></p>
+  </div>
+
+  <section id="form">
+    <h2>One seed, five arrangements</h2>
+    <p>The seed settles the key, the tempo, two chord loops and the rhythm and contour of one tune. Every size starts from those same facts and writes as much song around them as it has room for. All five are drawn to one clock. Press a row to hear it.</p>
+    <div id="rows"></div>
+    <p class="key"><i style="--c:#fff"></i>drums <i style="--c:#5ff"></i>bass <i style="--c:#99f"></i>chords <i style="--c:#ff5"></i>tunes and figures <i style="--c:#f5f"></i>effects</p>
+    <p class="ctl"><button id="mi">Save this song as MIDI</button><button id="wa" hidden>Save it as WAV</button></p>
+  </section>
+
+  <section id="sheet">
+    <h2>Twelve effects, five sizes</h2>
+    <p>The same dozen stock effects at every size, in the year's own manner. These sixty frames come from the running demos, all from seed DECADE. Press one and the player holds that effect at that size.</p>
+    <p id="hold" hidden></p>
+    <div class="mx" id="mx"></div>
+  </section>
+
+  <section id="how" class="txt">
+    <h2>How it works</h2>
+    <p>In the early 1990s, parties like Assembly in Finland gave programmers, musicians and artists a stage, a big screen and a file-size limit. Future Crew's <a href="https://en.wikipedia.org/wiki/Second_Reality">Second Reality</a> won the PC competition there in 1993, and its name is why this one is called Second Order. A 4K intro is the strict end of that tradition: an executable of <a href="https://widerscreen.fi/?p=1503">at most 4,096 bytes, with code, graphics and sound all included</a>. There is no space for a recording of anything, so you store the recipe instead of the meal. That habit outlived the hardware. Finland put the demoscene on <a href="https://en.wikipedia.org/wiki/Demoscene">its national list of living heritage in 2020</a>.</p>
+    <p>The first site, <a href="https://linglab.org/demovoyager/magnitude/">Orders of Magnitude</a>, asked what you gain each time the limit grows tenfold. This is the same question with the allowances redone and packed as full as I could get them.</p>
+
+    <h3>What counts</h3>
+    <p>4K and 40K are file sizes, exactly as at a party. From 400K up, the file is only about 43,000 bytes, so it would be dishonest to call that the size. There the limit covers the file plus everything it builds and keeps: samples, textures, meshes, baked volumes, simulation grids. Frame buffers, shapes rebuilt every frame and echo lines are working memory and are left out. The meter under the player shows the running total.</p>
+    <table><thead><tr><th>Size<th>File<th>Built and kept<th>Limit<th>Used</thead><tbody id="tb"></tbody></table>
+
+    <h3>One gene</h3>
+    <p>A seed is expanded into a small set of facts by a random-number generator simple enough to fit in the 4K. All five sizes carry the same few lines, so they agree on key, tempo, harmony and tune. After that each size chooses one of its own era's styles and goes its own way. When a song ends, all five move on to the same next seed.</p>
+
+    <h3>What each tenfold bought</h3>
+    <dl>
+      <dt class="f4k">4K</dt><dd>One shader draws all twelve effects, and one function makes every sound, from kick drum to echoing lead. The song is a formula: sixteen four-bar sections, seven layers switched on and off, one change of key.</dd>
+      <dt class="f40k">40K</dt><dd>No graphics card at all. Forty-five parts drawn pixel by pixel at 320 by 200, a bank of samples computed at the start, a tracker to play them, and fourteen styles with real verses, breaks and drum fills.</dd>
+      <dt class="f400k">400K</dt><dd>Triangles, bump maps, sprites and radial blur. The music moves to a software synthesizer with filters that open over sixteen bars, a hall, and a robot that can sing.</dd>
+      <dt class="f4m">4M</dt><dd>Scenes described as distances and searched along every ray, a mountain range worn down by 90,000 simulated raindrops, and a quarter of a million points that know only their own number. Basses that speak, and drops built by taking things away.</dd>
+      <dt class="f40m">40M</dt><dd>A fluid solved on a grid, light bent around a black hole, a path tracer, glass that throws its own caustics. An orchestra of 151 computed samples plays music in movements, where themes return inverted, stretched and in other keys.</dd>
+    </dl>
+
+    <h3>The packer</h3>
+    <p>40K and up are squeezed by a compressor written for this. It guesses each bit of the program from thirteen kinds of context, keeps score of which guesses were good, and stores only the surprises. The result is written as Chinese, Korean and a thousand other characters, because a text file that says it is UTF-16 may use 63,488 different symbols where plain text has 128. If you open one of these files in an editor, that is what you will see.</p>
+
+    <h3>Where the bytes go</h3>
+    <p id="split"></p>
+  </section>
+
+  <section id="take" class="txt">
+    <h2>Take one home</h2>
+    <p>Each size is a single file that runs by itself, offline, in any recent browser.</p>
+    <ul id="dl"></ul>
+  </section>
+</main>
+<footer><p>By Sam Ling, with Claude. The first one is at <a href="https://linglab.org/demovoyager/magnitude/">Orders of Magnitude</a>, and the tracker and builder it grew from at <a href="https://linglab.org/demovoyager/">DemoVoyager</a>.</p></footer>
+<script src="site/data.js"></script><script src="site/score.js"></script><script src="site/app.js"></script>
+</body>
+</html>
