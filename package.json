@@ -1,0 +1,27 @@
+{
+  "name": "secondorder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One seed, five demos, each with ten times the room of the one before",
+  "homepage": "https://linglab.org/secondorder/",
+  "repository": "github:samuelling/secondorder",
+  "author": "Sam Ling",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "npm run build:4k && npm run build:40k && npm run build:400k && npm run build:4m && npm run build:40m && npm run build:site",
+    "build:4k": "node src/4k/build.js",
+    "build:40k": "node src/40k/build.js",
+    "build:400k": "node src/gl/build.js 400k",
+    "build:4m": "node src/gl/build.js 4m",
+    "build:40m": "node src/gl/build.js 40m",
+    "build:site": "node src/site/build.js",
+    "start": "node tools/serve.js"
+  },
+  "devDependencies": {
+    "@gfx/zopfli": "1.0.15",
+    "terser": "5.51.4"
+  }
+}

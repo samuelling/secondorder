@@ -1,5 +1,6 @@
 // build.js <400k|4m|40m> [dev] : one size -> t/<tier>.html (packed) and t/dev-<tier>.html (readable, for tests)
-const fs = require('fs'), D = __dirname + '/../', { minify } = require('/home/claude/work/node_modules/terser'), { pack } = require('../../tools/pack.js');
+const fs = require('fs'), D = __dirname + '/../', { minify } = require('terser'), { pack } = require('../../tools/pack.js');
+const OUT = __dirname + '/../../build/'; fs.mkdirSync(OUT, { recursive: true }); // what the packer was given, for reading and tuning
 const T = { '400k': { band: ['gene.js', 'kit.js', 'help.js', 'idioms-400k.js', 'synth.js', 'drums.js', 'sound-400k.js'], I: 'I400', M: 'M400', cap: 409600 }, '4m': { band: ['gene.js', 'kit.js', 'help.js', 'idioms-4m.js', 'synth.js', 'drums.js', 'sound-4m.js'], I: 'I4M', M: 'M4M', cap: 4194304 }, '40m': { band: ['gene.js', 'kit.js', 'help.js', 'idioms-40m.js', 'synth.js', 'drums.js', 'sound-40m.js'], I: 'I40M', M: 'M40M', cap: 41943040 } };
 const t = process.argv[2], dev = process.argv[3] == 'dev', c = T[t], rd = f => fs.readFileSync(D + f, 'utf8').replace(/^if \(typeof module.*$/m, '');
 // squeeze the shader text inside strings and templates, leaving the JavaScript to terser
@@ -12,6 +13,6 @@ const glsl = s => { let o = '', i = 0; const str = q => { let a = ++i; while (s[
   fs.writeFileSync(D + `../t/dev-${t}.html`, `<!doctype html><meta charset=utf8><meta name=viewport content="width=device-width"><title>SECOND ORDER ${t.toUpperCase()}</title><style>${css}</style><body>${body}<script>(()=>{${js.replace(/<\/script/g, '<\\/script')}})()</script>`);
   if (dev) return console.log('dev', js.length);
   js = glsl(js); const pre = `document.title='SECOND ORDER ${t.toUpperCase()}';document.head.innerHTML+='<meta name=viewport content="width=device-width"><style>${css.replace(/\s*\n\s*/g, '').replace(/'/g, '"')}</style>';document.body.removeAttribute('style');document.body.innerHTML='${body}';`;
-  const m = await minify(pre + '(()=>{' + js + '})()', { ecma: 2020, compress: { passes: 2, unsafe_arrows: true, pure_getters: true }, mangle: true, format: { quote_style: 3 } }); fs.writeFileSync(`/tmp/${t}-min.js`, m.code);
+  const m = await minify(pre + '(()=>{' + js + '})()', { ecma: 2020, compress: { passes: 2, unsafe_arrows: true, pure_getters: true }, mangle: true, format: { quote_style: 3 } }); fs.writeFileSync(OUT + `${t}-min.js`, m.code);
   const r = pack(m.code, { params: {}, kind: 'u16', pre: '<body style="background:#000;color:#888;font:12px monospace">unpacking<script>', wait: 1 }); fs.writeFileSync(D + `../t/${t}.html`, r.out); console.log(t, 'min', m.code.length, 'file', r.out.length, 'of', c.cap);
-})().catch(e => console.log(String(e.stack).slice(0, 600), e.line, e.col));
+})().catch(e => { process.exitCode = 1; console.log(String(e.stack).slice(0, 600), e.line, e.col); });

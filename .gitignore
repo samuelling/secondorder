@@ -1,1 +1,4 @@
 t/dev-*
+node_modules/
+build/
+__pycache__/

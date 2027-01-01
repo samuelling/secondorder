@@ -12,7 +12,19 @@ Live at https://linglab.org/secondorder/
 - `tools/` packer, offline renderers, audio analysis, contact sheets and tests; `tools/NOTES.md` has the commands
 - `index.html`, `site/`, `shots/` the page around them
 
-Build: `node src/4k/build.js`, `node src/40k/build.js`, `node src/gl/build.js 400k|4m|40m`, `node src/site/build.js`.
+## Build
+
+You need [Node](https://nodejs.org) 18 or newer.
+
+```
+npm install
+npm run build
+npm start
+```
+
+`npm run build` makes the five files in `t/` and the page's data from `src/`, in about 20 seconds. They should come out byte for byte the same as the ones here. To build one size, use `npm run build:4k` (or `40k`, `400k`, `4m`, `40m`); `npm run build:site` redoes the page's data. `npm start` serves the page at http://127.0.0.1:8123/secondorder/.
+
+The tests, pictures and audio measurements in `tools/` also need Python 3 and Chrome: `pip install -r tools/requirements.txt`, then see `tools/NOTES.md`.
 
 ## License
 

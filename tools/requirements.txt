@@ -1,0 +1,6 @@
+# for the tests, pictures and audio measurements in this folder (the build itself needs only Node)
+playwright
+pillow
+numpy
+scipy
+pyloudnorm

@@ -1,4 +1,5 @@
 # sheet.py <tier> "part:t,part:t,..." out.png [--size WxH --cols n --seed hex --url file] : frames of parts side by side, drawn in headless Chrome
+from here import *
 import asyncio, sys, argparse, base64, io, time
 from PIL import Image, ImageDraw
 from playwright.async_api import async_playwright
@@ -6,10 +7,10 @@ ap=argparse.ArgumentParser(); ap.add_argument('tier'); ap.add_argument('parts');
 a=ap.parse_args(); W,H=map(int,a.size.split('x'))
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--mute-audio'])
+        b=await p.chromium.launch(**chrome(),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--mute-audio'])
         pg=await b.new_page(viewport={'width':640,'height':360}); pg.set_default_timeout(280000); errs=[]
         pg.on('pageerror',lambda e:errs.append('PAGEERROR '+str(e)[:400])); pg.on('console',lambda m:errs.append(m.type+': '+m.text[:700]) if m.type in('error','warning') and 'GPU stall' not in m.text else None)
-        await pg.goto((a.url or f'http://127.0.0.1:8123/secondorder/t/dev-{a.tier}.html')+'?test'); await pg.wait_for_timeout(300)
+        await pg.goto((a.url or f'{URL}/t/dev-{a.tier}.html')+'?test'); await pg.wait_for_timeout(300)
         L=[x for x in a.parts.split(',') if x]
         if a.parts=='all' or a.parts.startswith('all:'):
             tt=a.parts[4:] or a.tt; L=[f'{n}:{tt}' for n,c in sorted(await pg.evaluate('SO.parts()'),key=lambda x:x[1])]

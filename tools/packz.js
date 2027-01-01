@@ -1,7 +1,7 @@
 // Container for the smallest tier: zopfli stream inside a UTF-16 string. The browser's own DecompressionStream unpacks it, so the
 // loader is ~180 characters. Lone surrogates cannot survive decoding, so each gets a dummy partner that the loader strips.
 'use strict';
-const zopfli = require('/home/claude/work/node_modules/@gfx/zopfli');
+const zopfli = require('@gfx/zopfli');
 const z = (b, o) => new Promise((ok, no) => zopfli.zlib(b, o, (e, r) => e ? no(e) : ok(Buffer.from(r))));
 async function pack(src, pre = '<body><script>') {
   let best; // the stream must have an even length (it is read back as 16-bit units, and trailing padding is an error)

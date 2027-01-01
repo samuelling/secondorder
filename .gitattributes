@@ -1,0 +1,4 @@
+# sources keep Unix line endings everywhere, so a build on Windows matches; the packed demos and pictures are never touched
+* text=auto eol=lf
+t/*.html -text
+*.webp -text

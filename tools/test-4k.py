@@ -1,10 +1,11 @@
 # The packed 4K: does it unpack, start on a click, keep scheduling bars, and carry the same gene as src/gene.js?
+from here import *
 import asyncio, json, subprocess, os
 from playwright.async_api import async_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'])
+        b=await p.chromium.launch(**chrome(),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'])
         bad=0
         for seed in ['1A2B3C4D','C0FFEE','7','DEADBEEF','FFFFFFFF']:
             pg=await b.new_page(viewport={'width':640,'height':400}); errs=[]
@@ -15,7 +16,7 @@ async def main():
             ok=all(s[k]==g[k] for k in g); bad+=not ok or bool(errs)
             print(seed,'gene match' if ok else 'GENE MISMATCH',{k:s[k] for k in('bars','t','cs')},errs)
             if seed=='1A2B3C4D':
-                await pg.screenshot(path='/tmp/4k_run.png'); z0=s['seed']; await pg.mouse.click(300,200); await pg.wait_for_timeout(500); print('  next seed',await pg.evaluate("(Z>>>0).toString(16)"))
+                await pg.screenshot(path=tmp('4k_run.png')); z0=s['seed']; await pg.mouse.click(300,200); await pg.wait_for_timeout(500); print('  next seed',await pg.evaluate("(Z>>>0).toString(16)"))
             await pg.close()
         await b.close(); print('FAIL' if bad else 'OK')
 asyncio.run(main())
