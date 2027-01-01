@@ -3,7 +3,7 @@
 // Each size brings its own idioms (idioms-*.js) and its own instruments. Events are [row, instrument, midi note, rows, velocity, extras].
 const mb32 = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const sub = (seed, k) => mb32(Math.imul(seed ^ Math.imul(k, 0x9E3779B1), 0x85EBCA6B) ^ seed >>> 13);
-const m7 = d => (d % 7 + 7) % 7;
+const m7 = d => (d % 7 + 7) % 7, floor_ = Math.floor;
 function kit(seed, spec, over = {}) {
   const g = gene(seed), R = sub(seed, spec.salt), P = a => a[R() * a.length | 0], hit = p => R() < p, ri = (a, b) => a + (R() * (b - a + 1) | 0);
   const S = { seed: seed >>> 0, title: g.title, crew: g.crew, g, idiom: spec.id, label: spec.label, key: over.key ?? g.key, bpm: over.bpm || Math.round(spec.bpm[0] + (spec.bpm[1] - spec.bpm[0]) * g.tempo), sw: over.sw ?? spec.sw ?? 0, swb: spec.swb || 1, ev: [], secs: [], amp: spec.amp || 1, bl: 16, alt: spec.alt || [0, 0, 0, 0, 0, 0, 0], rows: 0 };
@@ -67,15 +67,17 @@ function kit(seed, spec, over = {}) {
   const inv = th => { const p = th.n[0][2]; return { ...th, n: th.n.map(([t, d, x]) => [t, d, 2 * p - x]) }; };
   const retro = th => { const L = th.bars * 16; return { ...th, n: th.n.map(([t, d, x]) => [L - t - d, d, x]).sort((a, b) => a[0] - b[0]) }; };
   const stretch = (th, k) => ({ ...th, bars: th.bars * k, n: th.n.map(([t, d, x]) => [t * k, d * k, x]) });
+  const in3 = th => ({ ...th, n: th.n.filter(([t]) => t % 16 < 15).map(([t, d, x]) => [floor_(t / 16) * 12 + Math.round((t % 16) * .75), Math.max(1, d * .75), x]).filter((a, i, l) => !i || a[0] != l[i - 1][0]) }); // the same tune in three
+  const seq = (th, k) => ({ ...th, n: th.n.map(([t, d, x]) => [t, d, x + k]) });
   // decorate: passing tones between thirds, turns on long notes
   const orn = (th, p = .5) => { const n = []; th.n.forEach(([t, d, x], i) => { const nx = th.n[i + 1]; if (nx && d >= 2 && Math.abs(nx[2] - x) == 2 && hit(p)) n.push([t, d / 2, x], [t + d / 2, d / 2, (x + nx[2]) / 2]); else if (d >= 4 && hit(p * .6)) n.push([t, 1, x], [t + 1, 1, x + 1], [t + 2, d - 2, x]); else n.push([t, d, x]); }); return { ...th, n }; };
 
   // play a theme across a section, re-harmonised to the chords underneath. harm: extra voices in scale steps; echo: [rows, level] taps
   const mel = (s, inst, th, o = {}) => {
-    const L = th.bars * 16, os = o.oct != null ? o.oct * 12 : 12 * Math.round(((o.reg || 73) - T0 - s.up - th.n.reduce((a, x) => a + se(x[2]), 0) / th.n.length) / 12); let prev = null;
-    for (let off = o.from || 0; off < s.bars * 16; off += L) for (const [t, d, x] of th.n) {
-      const T = off + t; if (T >= s.bars * 16 || o.mask && !o.mask(T >> 4)) continue;
-      const c = s.C[T >> 4], shift = o.fit === 0 ? 0 : fit(x, th.pr[(t >> 4) % th.pr.length], c.d), v = (o.v || .8) * (t % 16 == 0 ? 1.1 : t % 4 ? .9 : 1), du = d * (o.gate || .92);
+    const Bl = s.bl, L = th.bars * Bl, os = o.oct != null ? o.oct * 12 : 12 * Math.round(((o.reg || 73) - T0 - s.up - th.n.reduce((a, x) => a + se(x[2]), 0) / th.n.length) / 12); let prev = null;
+    for (let off = o.from || 0; off < s.bars * Bl; off += L) for (const [t, d, x] of th.n) {
+      const T = off + t, bn = floor_(T / Bl); if (T >= s.bars * Bl || o.mask && !o.mask(bn)) continue;
+      const c = s.C[bn], shift = o.fit === 0 ? 0 : fit(x, th.pr[floor_(t / Bl) % th.pr.length], c.d), v = (o.v || .8) * (t % Bl == 0 ? 1.1 : t % 4 ? .9 : 1), du = d * (o.gate || .92);
       let deg = x + shift; if (d >= 3 && c.t.slice(0, 3).some(q => ((pt(deg, c) - T0 - c.r - q) % 12 + 12) % 12 == 1)) deg--; // no long notes a semitone above a chord tone
       const n = pt(deg, c, s.up) + os; ev(s.r0 + T, inst, n, du, v, { ...o.x, ...(o.leg && prev && Math.abs(prev - n) < 8 ? { sl: prev } : 0) }); prev = n;
       for (const h of o.harm || []) ev(s.r0 + T, o.hinst || inst, pt(deg + h, c, s.up) + os, du, v * (o.hv || .55), o.x);
@@ -148,6 +150,6 @@ function kit(seed, spec, over = {}) {
   const mod = k => { up += k; };
   const done = () => { // swing, clean up, sort
     const e = S.ev.filter(x => x[4] > .02 && x[0] < row && x[0] >= 0); for (const x of e) { const f = Math.floor(x[0] / S.swb); if (f & 1) x[0] += S.sw * S.swb; } e.sort((a, b) => a[0] - b[0]); S.ev = e; S.rows = row; S.sec = 15 / S.bpm; S.TH = TH; return S; };
-  return { g, S, R, P, hit, ri, T0, chord, pt, ev, sec, each, voice, low, TH, draft, SLOW, MID, QUICK, inv, retro, stretch, orn, mel, bass, chords, arp, counter, solo, drums, chop, fill, crash, roll, rise, fin, mod, done, se, over };
+  return { g, S, R, P, hit, ri, T0, chord, pt, ev, sec, each, voice, low, TH, draft, SLOW, MID, QUICK, inv, retro, stretch, in3, seq, orn, mel, bass, chords, arp, counter, solo, drums, chop, fill, crash, roll, rise, fin, mod, done, se, over };
 }
 if (typeof module !== 'undefined') module.exports = { kit, sub, mb32, m7 };
