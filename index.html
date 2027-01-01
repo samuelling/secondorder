@@ -32,6 +32,7 @@
 
 <main>
   <div class="stage" id="stage"><div id="fr"></div><p id="nap" hidden>Pictures rest while you read. The music keeps going.</p></div>
+  <p id="held" class="held" hidden></p>
 
   <div class="deck">
     <div class="now" aria-live="polite"><b id="ti">&nbsp;</b><span id="by"></span><span id="sc"></span></div>
@@ -48,7 +49,7 @@
 
   <section id="form">
     <h2>One seed, five arrangements</h2>
-    <p>The seed settles the key, the tempo, two chord loops and the rhythm and contour of one tune. Every size starts from those same facts and writes as much song around them as it has room for. All five are drawn to one clock. Press a row to hear it.</p>
+    <p>The seed settles the key, two chord loops, the rhythm and contour of one tune, and how briskly to take it. Every size starts from those same facts and writes as much song around them as it has room for. All five are drawn to one clock. Press a row to hear it.</p>
     <div id="rows"></div>
     <p class="key"><i style="--c:#fff"></i>drums <i style="--c:#5ff"></i>bass <i style="--c:#99f"></i>chords <i style="--c:#ff5"></i>tunes and figures <i style="--c:#f5f"></i>effects</p>
     <p class="ctl"><button id="mi">Save this song as MIDI</button><button id="wa" hidden>Save it as WAV</button></p>
@@ -57,7 +58,7 @@
   <section id="sheet">
     <h2>Twelve effects, five sizes</h2>
     <p>The same dozen stock effects at every size, in the year's own manner. These sixty frames come from the running demos, all from seed DECADE. Press one and the player holds that effect at that size.</p>
-    <p id="hold" hidden></p>
+    <p id="hold" class="held" hidden></p>
     <div class="mx" id="mx"></div>
   </section>
 
@@ -71,19 +72,19 @@
     <table><thead><tr><th>Size<th>File<th>Built and kept<th>Limit<th>Used</thead><tbody id="tb"></tbody></table>
 
     <h3>One gene</h3>
-    <p>A seed is expanded into a small set of facts by a random-number generator simple enough to fit in the 4K. All five sizes carry the same few lines, so they agree on key, tempo, harmony and tune. After that each size chooses one of its own era's styles and goes its own way. When a song ends, all five move on to the same next seed.</p>
+    <p>A seed is expanded into a small set of facts by a random-number generator simple enough to fit in the 4K. All five sizes carry the same few lines, so they agree on key, chords and tune, and on where in a style's range of tempos to sit. After that each size chooses one of its own era's styles and goes its own way. When a song ends, all five move on to the same next seed.</p>
 
     <h3>What each tenfold bought</h3>
     <dl>
       <dt class="f4k">4K</dt><dd>One shader draws all twelve effects, and one function makes every sound, from kick drum to echoing lead. The song is a formula: sixteen four-bar sections, seven layers switched on and off, one change of key.</dd>
-      <dt class="f40k">40K</dt><dd>No graphics card at all. Forty-five parts drawn pixel by pixel at 320 by 200, a bank of samples computed at the start, a tracker to play them, and fourteen styles with real verses, breaks and drum fills.</dd>
+      <dt class="f40k">40K</dt><dd>No graphics card at all. Fifty-one parts drawn pixel by pixel at 320 by 200, a bank of samples computed at the start, a tracker to play them, and fourteen styles with real verses, breaks and drum fills.</dd>
       <dt class="f400k">400K</dt><dd>Triangles, bump maps, sprites and radial blur. The music moves to a software synthesizer with filters that open over sixteen bars, a hall, and a robot that can sing.</dd>
       <dt class="f4m">4M</dt><dd>Scenes described as distances and searched along every ray, a mountain range worn down by 90,000 simulated raindrops, and a quarter of a million points that know only their own number. Basses that speak, and drops built by taking things away.</dd>
-      <dt class="f40m">40M</dt><dd>A fluid solved on a grid, light bent around a black hole, a path tracer, glass that throws its own caustics. An orchestra of 151 computed samples plays music in movements, where themes return inverted, stretched and in other keys.</dd>
+      <dt class="f40m">40M</dt><dd>A fluid solved on a grid, light bent around a black hole, a path tracer, glass that throws its own caustics. An orchestra built from 151 computed samples plays music in movements, in three, four and seven, where themes return inverted, stretched and in other keys.</dd>
     </dl>
 
     <h3>The packer</h3>
-    <p>40K and up are squeezed by a compressor written for this. It guesses each bit of the program from thirteen kinds of context, keeps score of which guesses were good, and stores only the surprises. The result is written as Chinese, Korean and a thousand other characters, because a text file that says it is UTF-16 may use 63,488 different symbols where plain text has 128. If you open one of these files in an editor, that is what you will see.</p>
+    <p>40K and up are squeezed by a compressor written for this. It guesses each bit of the program from thirteen kinds of context, keeps score of which guesses were good, and stores only the surprises. The result is written mostly as Chinese and Korean characters, because a text file that says it is UTF-16 may use 63,488 different symbols where plain text has 128. If you open one of these files in an editor, that is what you will see.</p>
 
     <h3>Where the bytes go</h3>
     <p id="split"></p>
@@ -95,7 +96,7 @@
     <ul id="dl"></ul>
   </section>
 </main>
-<footer><p>By Sam Ling, with Claude. The first one is at <a href="https://linglab.org/demovoyager/magnitude/">Orders of Magnitude</a>, and the tracker and builder it grew from at <a href="https://linglab.org/demovoyager/">DemoVoyager</a>.</p></footer>
+<footer><p>The first one is at <a href="https://linglab.org/demovoyager/magnitude/">Orders of Magnitude</a>, and the tracker and builder it grew from at <a href="https://linglab.org/demovoyager/">DemoVoyager</a>.</p></footer>
 <script src="site/data.js"></script><script src="site/score.js"></script><script src="site/app.js"></script>
 </body>
 </html>

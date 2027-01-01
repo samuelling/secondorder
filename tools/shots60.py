@@ -4,9 +4,9 @@ from PIL import Image
 from playwright.async_api import async_playwright
 SEED='DECADE'; R='/home/claude/secondorder'; only=sys.argv[1] if len(sys.argv)>1 else None
 P={'40k':'stars:5,plasma:4,shaft:4,julia:4,fleet:5,voxel:5,glenz:4,metab:4,lens:5,demon:5,city:5,vballs:4'.split(','),
-'400k':'orbit:5,sheet:4,duct:4,frames:4,convoy:8,isle:6,solids:4.4,mercury:4,lens:4,idol:5,skyline:6,dancer:5'.split(','),
+'400k':'orbit:5,sheet:4,duct:4,frames:4,convoy:8,isle:6,solids:4.4,mercury:4,lens:4,idol:5,skyline:7,dancer:5'.split(','),
 '4m':'galaxy:6,reactor:4,tunnel:3,gates:4,belt:5,peaks:5,cubes:3.3,liquid:5,prism:4,demon:4,rain:5,morph:2.2'.split(','),
-'40m':'hole:5,fluid:4,nave:6,bulb:5,armada:6,ocean:5,still:4,ferro:4,photons:5,demon:4,mega:5,swarm:5'.split(',')}
+'40m':'hole:5,fluid:4,nave:12,bulb:5,armada:9.5,ocean:5,still:4,ferro:4,photons:16.8,demon:7.55,mega:8,swarm:8'.split(',')}
 def save(im,t,i): im.convert('RGB').resize((480,270),Image.LANCZOS if t not in('4k','40k') else Image.NEAREST).save(f'{R}/shots/{t}-{i}.webp',quality=78,method=6)
 def crop(im):
     w,h=im.size; k=h-w*9//16; return im.crop((0,k//2,w,k//2+w*9//16))

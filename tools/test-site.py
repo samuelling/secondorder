@@ -14,7 +14,7 @@ async def main():
         await pg.screenshot(path='/tmp/site_40m.png')
         await pg.click('#nx'); await pg.wait_for_timeout(5000); await say('next song')
         await pg.locator('.mx button[data-t="40m"][data-c="9"]').scroll_into_view_if_needed(); await pg.wait_for_timeout(600); await say('scrolled to the sheet'); print('   nap note',await pg.evaluate("!document.querySelector('#nap').hidden"))
-        await pg.screenshot(path='/tmp/site_mx.png'); await pg.click('.mx button[data-t="40m"][data-c="9"]'); await pg.wait_for_timeout(4000); await say('hold demon at 40M'); await pg.click('#hold button'); await pg.wait_for_timeout(1500); await say('released')
+        await pg.screenshot(path='/tmp/site_mx.png'); await pg.click('.mx button[data-t="40m"][data-c="9"]'); await pg.wait_for_timeout(4000); await say('hold demon at 40M'); await pg.click('#held button'); await pg.wait_for_timeout(1500); await say('released')
         await pg.fill('#se','c0ffee'); await pg.press('#se','Enter'); await pg.wait_for_timeout(5000); await say('typed a seed')
         await pg.click('.mx button[data-t="4k"][data-c="9"]'); await pg.wait_for_timeout(2500); await say('hold demon at 4K'); await pg.screenshot(path='/tmp/site_4k.png'); await pg.click('#nx'); await pg.wait_for_timeout(1500); await say('next at 4K'); await pg.click('#mu'); await pg.wait_for_timeout(300)
         async with pg.expect_download() as d: await pg.click('#mi')

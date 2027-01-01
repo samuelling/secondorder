@@ -13,5 +13,5 @@
 - Frames of any scene: `python3 tools/sheet.py 4m "demon:4,belt:5" out.png --size 640x360 --cols 2 --seed DECADE`; sketch a shader: `tools/try.py`.
 - Really play one in headless Chrome: `python3 tools/play.py "40m.html#DECADE" 20 out.png`. Walk the page: `python3 tools/test-site.py` (needs `python3 -m http.server 8123` in the parent folder).
 - Contact sheet pictures: `python3 tools/shots60.py [tier]`. Page data: `node src/site/build.js` (KEPT in there is copied from the demos' own meters; update it when samples, textures or grids change).
-- Each size picks its idiom from its own random stream: 40K sub(seed,77), 400K/4M/40M sub(seed,400..402).
+- Each size picks its idiom from its own random stream: 40K sub(seed,77), 400K sub(seed,405), 4M sub(seed,403), 40M sub(seed,416) (SALT in src/gl/build.js and src/site/score.js must agree).
 - The page owns the AudioContext (window.soAC) and makes a fresh one during the click that changes size.
