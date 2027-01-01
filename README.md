@@ -13,3 +13,7 @@ Live at https://linglab.org/secondorder/
 - `index.html`, `site/`, `shots/` the page around them
 
 Build: `node src/4k/build.js`, `node src/40k/build.js`, `node src/gl/build.js 400k|4m|40m`, `node src/site/build.js`.
+
+## License
+
+Free to use, change and share, but not for money: PolyForm Noncommercial 1.0.0, in `LICENSE`. Nobody may sell Second Order, or anything built from its code, without Sam's permission; ask at [megazine.org/contact](https://megazine.org/contact/).
