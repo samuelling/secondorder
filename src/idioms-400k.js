@@ -1,7 +1,4 @@
 // 2003: softsynth years. Forms built by adding and removing one layer every eight bars, long filters, breakdowns, and a robot who sings.
-const auto = (S, k, s, b0, b1, a, b) => (S.auto = S.auto || []).push({ k, t0: s.r0 + b0 * 16, t1: s.r0 + b1 * 16, a, b });
-const part_ = (s, a, n) => ({ ...s, r0: s.r0 + a * 16, bars: n, C: s.C.slice(a) });
-const sing = (K, s, lines, o = {}) => lines.forEach(([bar, words, beats]) => { if (bar >= s.bars) return; const c = s.C[bar], V = K.voice(c, 3, o.ctr || 50, s.up); let t = s.r0 + bar * 16; words.split(' ').forEach((w, i) => { const b = (beats || [4])[i % (beats || [4]).length], lead = V[[1, 2, 1, 0, 2, 1][i % 6]]; K.ev(t, 'say', lead, b * .94, 1, { w: phon(w) }); if (o.harm) { K.ev(t, 'sayh', V[0], b * .94, .8, { w: phon(w) }); K.ev(t, 'sayl', V[2] + 0, b * .94, .8, { w: phon(w) }); } t += b; }); });
 const I400 = [
   { id: 'trance', amp: 1, label: 'Uplifting trance', salt: 41, bpm: [134, 140], write(K) {
     const { g, S, P, TH, sec, mel, bass, chords, arp, counter, drums, crash, roll, rise, orn, fin, ev } = K, k4 = ['kick', 'x...x...x...x...'], oh = ['ohat', '..x...x...x...x.', .9], h16 = ['hat', 'oxoxoxoxoxoxoxox', .9], cl = ['clap', '....x.......x...', .9], pc = ['perc', P(['..x..x....x..x..', '...x..x...x....x', 'x..x..x..x..x...']), .8], ap = P(['skip', 'wide', 'oct', 'ud']), gt = P(['x.xxx.xxx.xx.xx.', 'x.xx.xx.x.xx.xx.', 'xxx.xxx.xxx.xxx.']);
@@ -69,4 +66,4 @@ const I400 = [
     fin([['pad', 5, 58]], 3); return K.done();
   } },
 ];
-if (typeof module !== 'undefined') module.exports = { I400, auto, part_, sing };
+if (typeof module !== 'undefined') module.exports = { I400 };

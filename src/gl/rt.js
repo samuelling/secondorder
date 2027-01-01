@@ -1,0 +1,70 @@
+// THE MACHINE ROOM shared by 400K, 4M and 40M: WebGL2 plumbing, a byte meter, bloom, and the final print.
+const QP = new URLSearchParams(location.search), TEST = QP.has('test'), $ = i => document.getElementById(i), cv = $('c');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
+const { sin, cos, PI, abs, min, max, floor, sqrt, exp, hypot, sign, atan2, pow, round, ceil, log2, tan } = Math, TAU = PI * 2;
+const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, fract = x => x - floor(x);
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const MEM = { file: 0, snd: 0, tex: 0, geo: 0, sim: 0 };
+const XT = gl && ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'EXT_float_blend'].map(x => gl.getExtension(x)), KP = gl && gl.getExtension('KHR_parallel_shader_compile');
+const FM = gl && { r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE, 1], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE, 2], rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, 4], r16f: [gl.R16F, gl.RED, gl.HALF_FLOAT, 2], rg16f: [gl.RG16F, gl.RG, gl.HALF_FLOAT, 4], rgba16f: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, 8], r32f: [gl.R32F, gl.RED, gl.FLOAT, 4], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT, 16], depth: [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, 4] };
+// k names the meter a texture counts against; without k it is a frame in flight and is not counted
+const tex = (w, h, f, o = {}) => {
+  const T = gl.createTexture(), [I, E, Y, B] = FM[f], g = o.d ? gl.TEXTURE_3D : gl.TEXTURE_2D, lv = o.mip ? floor(log2(max(w, h, o.d || 1))) + 1 : 1, W = o.clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT, L = o.near ? gl.NEAREST : gl.LINEAR;
+  gl.bindTexture(g, T); o.d ? gl.texStorage3D(g, lv, I, w, h, o.d) : gl.texStorage2D(g, lv, I, w, h); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (o.data) { o.d ? gl.texSubImage3D(g, 0, 0, 0, 0, w, h, o.d, E, Y, o.data) : gl.texSubImage2D(g, 0, 0, 0, w, h, E, Y, o.data); if (o.mip) gl.generateMipmap(g); }
+  for (const a of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(g, a, W); gl.texParameteri(g, gl.TEXTURE_MAG_FILTER, L); gl.texParameteri(g, gl.TEXTURE_MIN_FILTER, o.mip ? gl.LINEAR_MIPMAP_LINEAR : L);
+  if (o.cmp) { gl.texParameteri(g, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(g, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); }
+  const by = Math.round(w * h * (o.d || 1) * B * (o.mip ? (o.d ? 8 / 7 : 4 / 3) : 1)); if (o.k) MEM[o.k] += by; return { tex: T, g, w, h, d: o.d, f, by, k: o.k };
+};
+const target = (w, h, f = 'rgba16f', o = {}) => {
+  w = max(1, w | 0); h = max(1, h | 0); const t = [f].flat().map(x => tex(w, h, x, { clamp: !o.wrap, near: o.near, k: o.k })), F = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, F); let rb = null, D = null;
+  t.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x.tex, 0)); if (t.length > 1) gl.drawBuffers(t.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+  if (o.depth) { rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb); }
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return { ...t[0], t, F, w, h, rb, free() { t.forEach(x => { gl.deleteTexture(x.tex); if (x.k) MEM[x.k] -= x.by; }); gl.deleteFramebuffer(F); rb && gl.deleteRenderbuffer(rb); } };
+};
+const shadowMap = n => { const t = tex(n, n, 'depth', { clamp: 1, cmp: 1 }), F = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, F); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t.tex, 0); gl.drawBuffers([gl.NONE]); return { ...t, F }; };
+// four samples per pixel for anything made of triangles
+const multi = (w, h) => { const F = gl.createFramebuffer(), n = min(4, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) || [0])), N = (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) || [0]).includes(4) ? 4 : n; const rb = [gl.RGBA16F, gl.DEPTH_COMPONENT24].map(f => { const b = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, N, f, w, h); return b; }); gl.bindFramebuffer(gl.FRAMEBUFFER, F); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb[0]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb[1]); return { F, w, h, free() { rb.forEach(b => gl.deleteRenderbuffer(b)); gl.deleteFramebuffer(F); } }; };
+const into = (T, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, T ? T.F : null); gl.viewport(0, 0, w || (T ? T.w : cv.width), h || (T ? T.h : cv.height)); };
+const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DShadow;\n';
+const VS = HEAD + 'void main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0,1);}';
+const PG = new Map(), prog = (fs, vs) => { vs = vs || VS; const key = vs + fs; let p = PG.get(key); if (!p) PG.set(key, p = { fs: HEAD + fs, vs: vs == VS ? vs : HEAD + vs, u: {}, st: 0 }); return p; };
+const kickp = p => { if (p.st) return; p.st = 1; const sh = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); return h; }; p.a = sh(gl.VERTEX_SHADER, p.vs); p.b = sh(gl.FRAGMENT_SHADER, p.fs); p.p = gl.createProgram(); gl.attachShader(p.p, p.a); gl.attachShader(p.p, p.b); gl.linkProgram(p.p); };
+const ready = (p, wait) => { if (p.st > 1) return p.st == 2; kickp(p); if (KP && !wait && !gl.getProgramParameter(p.p, KP.COMPLETION_STATUS_KHR)) return false; if (gl.getProgramParameter(p.p, gl.LINK_STATUS)) p.st = 2; else { p.st = 3; const lg = (gl.getShaderInfoLog(p.a) || '') + (gl.getShaderInfoLog(p.b) || '') + (gl.getProgramInfoLog(p.p) || ''), n = +(/0:(\d+)/.exec(lg) || [])[1]; console.error('SHADER ' + lg.slice(0, 300) + ' >> ' + ((gl.getShaderInfoLog(p.a) ? p.vs : p.fs).split('\n')[n - 1] || '').slice(0, 200)); } return p.st == 2; };
+const UF = { 2: 'uniform2fv', 3: 'uniform3fv', 4: 'uniform4fv', 9: 'uniformMatrix3fv', 16: 'uniformMatrix4fv' };
+const set = (p, o) => { for (const k in o) { const v = o[k]; if (v == null) continue; let l = p.u[k]; if (l === undefined) l = p.u[k] = gl.getUniformLocation(p.p, k); if (!l) continue; if (v.tex) { gl.activeTexture(gl.TEXTURE0 + p.n); gl.bindTexture(v.g, v.tex); gl.uniform1i(l, p.n++); } else if (v.v4) gl.uniform4fv(l, v.v4); else if (v.v1) gl.uniform1fv(l, v.v1); else if (v.length > 4) gl[UF[v.length]](l, false, v); else if (v.length) gl[UF[v.length]](l, v); else gl.uniform1f(l, +v); } };
+const use = (p, ...o) => { if (!ready(p, 1)) return false; gl.useProgram(p.p); p.n = 0; for (const x of o) x && set(p, x); return true; };
+const pass = (T, p, o, w, h) => { into(T, w, h); if (use(p, CU, o)) gl.drawArrays(gl.TRIANGLES, 0, 3); };
+const blend = m => { if (!m) return gl.disable(gl.BLEND); gl.enable(gl.BLEND); m == 'add' ? gl.blendFunc(gl.ONE, gl.ONE) : gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }; // premultiplied
+const CU = {}; // uniforms everyone gets: r t b k s e q C0 C1 C2 bar d
+// ---- matrices, column major ----
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = a => { const l = hypot(...a) || 1; return a.map(x => x / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mul4 = (a, b) => { const o = Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; return o; };
+const look = (e, a, roll = 0) => { const z = nrm(sub3(e, a)), u = [sin(roll), cos(roll), 0], x = nrm(crs(u, z)), y = crs(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot3(x, e), -dot3(y, e), -dot3(z, e), 1]; };
+const persp = (f, asp, n = .1, r = 400) => [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, 2 * r * n / (n - r), 0], ortho = (s, n, f) => [1 / s, 0, 0, 0, 0, 1 / s, 0, 0, 0, 0, 2 / (n - f), 0, 0, 0, (f + n) / (n - f), 1];
+const cam = (e, a, o = {}) => { const V = look(e, a, o.roll || 0), A = RW / RH, P = persp((o.fov || 1.5) * (A < 1 ? max(.62, A * 1.15) : 1), A, o.near || .1, o.far || 400); return { eye: e, V: mul4(P, V), M: V, Pj: P, rt: [V[0], V[4], V[8]], up: [V[1], V[5], V[9]], fw: [-V[2], -V[6], -V[10]], fo: P[5], asp: A }; };
+// ---- the screen ----
+let MW = 0, MH = 0, RW = 0, RH = 0, HD = null, MS = null, ZT = null, BM = [], SCL = 1, zz = [1, 1];
+const resize = (W, H) => { if (W == MW && H == MH) return; MW = W; MH = H; cv.width = W; cv.height = H; for (const x of [HD, MS, ZT, ...BM]) x && x.free(); HD = target(W, H, 'rgba16f', { depth: 1 }); ZT = target(W, H); MS = null; BM = []; for (let i = 1; i < 7 && (H >> i) > 3; i++) BM.push(target(W >> i, H >> i)); scale(SCL); PARTSIZE.forEach(f => f()); };
+const PARTSIZE = [], scale = k => { SCL = k; RW = max(16, round(MW * k)) & ~1; RH = max(16, round(MH * k)) & ~1; zz = [RW / MW, RH / MH]; };
+const ms = () => MS || (MS = multi(MW, MH)), resolve = () => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, MS.F); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, HD.F); gl.blitFramebuffer(0, 0, RW, RH, 0, 0, RW, RH, gl.COLOR_BUFFER_BIT, gl.NEAREST); };
+const snap = () => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, HD.F); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, ZT.F); gl.blitFramebuffer(0, 0, RW, RH, 0, 0, MW, MH, gl.COLOR_BUFFER_BIT, gl.LINEAR); };
+const DOWN = prog('uniform sampler2D A;uniform vec2 z,x,m,r;uniform float mx;out vec4 o;vec3 T(vec2 u){return min(texture(A,min(u,m)).rgb,vec3(mx));}void main(){vec2 u=gl_FragCoord.xy/r*z;vec3 c=T(u)*.125;c+=(T(u+x*vec2(-2,2))+T(u+x*vec2(2,2))+T(u+x*vec2(-2,-2))+T(u+x*vec2(2,-2)))*.03125;c+=(T(u+x*vec2(0,2))+T(u+x*vec2(-2,0))+T(u+x*vec2(2,0))+T(u+x*vec2(0,-2)))*.0625;c+=(T(u+x*vec2(-1,1))+T(u+x*vec2(1,1))+T(u+x*vec2(-1,-1))+T(u+x*vec2(1,-1)))*.125;o=vec4(c,1);}');
+const UPS = prog('uniform sampler2D A;uniform vec2 z,x,m,r;uniform float a;out vec4 o;vec3 T(vec2 u){return texture(A,min(u,m)).rgb;}void main(){vec2 u=gl_FragCoord.xy/r*z;vec3 c=T(u)*4.;c+=(T(u+x*vec2(-1,0))+T(u+x*vec2(1,0))+T(u+x*vec2(0,1))+T(u+x*vec2(0,-1)))*2.;c+=T(u+x)+T(u-x)+T(u+x*vec2(1,-1))+T(u+x*vec2(-1,1));o=vec4(c/16.*a,a);}');
+// the print: bloom, lens fringes, tone curve, grade, grain, letterbox, and whatever is left of the previous shot
+const PRINT = prog(`uniform sampler2D A,B,Z;uniform vec2 r,za,ma,zb,mb;uniform float ex,bl,ca,gr,vg,fl,tw,tk,lb,sat,t,tm,gli;uniform vec3 tint,lift;out vec4 o;
+float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec3 G(vec2 u){if(gli>0.){float y=floor(u.y*48.),n=h(vec2(y,floor(t*24.)));if(n>1.-gli*.5)u.x+=(h(vec2(y,7.+floor(t*24.)))-.5)*gli*.3;}vec2 c=(u-.5)*ca*.16*dot(u-.5,u-.5);vec3 k;
+if(ca>0.){k=vec3(0);vec3 w=vec3(0);for(int i=0;i<5;i++){float f=float(i)/4.;vec3 q=clamp(vec3(1.5-3.*f,1.-abs(2.*f-1.)*1.2,3.*f-1.5),0.,1.)+.02;k+=q*texture(A,clamp((u+c*(f-.5))*za,vec2(0),ma)).rgb;w+=q;}k/=w;}else k=texture(A,min(u*za,ma)).rgb;
+return k+texture(B,min(u*zb,mb)).rgb*bl;}
+vec3 TM(vec3 x){if(tm<.5)return min(x,1.);if(tm<1.5)return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);float m=max(x.r,max(x.g,x.b));vec3 y=1.-exp(-x);return mix(y,mix(x/max(m,1e-4),vec3(1),smoothstep(.6,3.5,m)*.85)*(1.-exp(-m*1.05)),.55);}
+void main(){vec2 f=gl_FragCoord.xy,u=f/r;vec3 c=G(u);if(tk<1.){vec3 p=texture(Z,u).rgb;float m=tk;if(tw>2.5&&tw<3.5)m=step(h(vec2(floor(u.y*12.),3.)),tk*1.05);else if(tw>3.5&&tw<4.5)m=step(h(floor(f/r.y*9.)),tk*1.05);else if(tw>4.5)m=smoothstep(0.,.25,tk*1.3-abs(u.x-.5)*.6-.0);c=mix(p,c,m);if(tw>1.5&&tw<2.5)c+=(1.-tk)*(1.-tk)*1.5;}
+c=TM(c*ex*(1.-vg*dot(u-.5,u-.5)));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat)*tint+lift*(1.-l);c=tm<.5?c:pow(max(c,0.),vec3(1./2.2));c+=fl;c+=(h(f+fract(t)*91.7)-.5)*gr;if(lb>0.&&r.x>r.y)c*=step(abs(u.y-.5)*r.y*lb*2.,r.x);o=vec4(c,1);}`);
+const printp = (o = {}) => {
+  const bl = o.bl ?? .12; if (bl > 0) { let s = HD, w = RW, h = RH; BM.forEach((b, i) => { const W = max(1, RW >> i + 1), H = max(1, RH >> i + 1); pass(b, DOWN, { A: s, z: [w / s.w, h / s.h], x: [1 / s.w, 1 / s.h], m: [(w - .5) / s.w, (h - .5) / s.h], r: [W, H], mx: o.tm === 0 ? 1 : 60 }, W, H); s = b; w = W; h = H; }); blend('add'); for (let i = BM.length - 1; i > 0; i--) { const a = BM[i], W = max(1, RW >> i + 1), H = max(1, RH >> i + 1), w = max(1, RW >> i), h = max(1, RH >> i); pass(BM[i - 1], UPS, { A: a, z: [W / a.w, H / a.h], x: [1 / a.w, 1 / a.h], m: [(W - .5) / a.w, (H - .5) / a.h], r: [w, h], a: o.spread ?? .85 }, w, h); } blend(0); }
+  const b = BM[0], w = max(1, RW >> 1), h = max(1, RH >> 1); pass(null, PRINT, { A: HD, B: b, Z: ZT, r: [cv.width, cv.height], za: zz, ma: [(RW - .5) / MW, (RH - .5) / MH], zb: [w / b.w, h / b.h], mb: [(w - .5) / b.w, (h - .5) / b.h], ex: 1, ca: 0, gr: .02, vg: .4, fl: 0, tw: 0, tk: 1, lb: 0, sat: 1, tm: 1, gli: 0, tint: [1, 1, 1], lift: [0, 0, 0], ...o, bl: bl * .09 });
+};
+// ---- colour: three linear colours per seed, one family ----
+const hsv = (h, s, v) => { const f = n => { const k = (n + h * 6) % 6; return v - v * s * max(0, min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map(x => x ** 2.2); };
+// ---- the parts ----
+const PARTS = {}, part = (name, c, o) => { PARTS[name] = { name, c, w: 1, ...o }; if (o.fs) { const p = PARTS[name].p = prog(o.fs); PARTS[name].progs = [p, ...(o.progs || [])]; if (!o.make) PARTS[name].make = x => (t, b, m) => pass(HD, p, o.u ? o.u(t, b, m, x) : 0, RW, RH); } };
+const JOBS = [], job = (label, f) => JOBS.push([label, f]); // things to build before the first frame

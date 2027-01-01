@@ -1,5 +1,4 @@
 // 2012: the drop years. Tension is made by taking things away for exactly one beat.
-const mfx = (S, k, t0, t1, s) => (S.mfx = S.mfx || []).push({ k, t0, t1, s });
 const build = (K, s, o = {}) => { const S = K.S, n = s.bars; K.roll(s, o.sn || 'snareb', Math.min(n, o.roll || n), { fast: 1, gap: 4, rise: 0 }); K.rise(s, Math.min(n, 8), { gap: 4 }); auto(S, 'hp', s, 0, n - .25, 30, 520); K.ev(s.end - 32, 'swell', 0, 28, .7); if (K.hit(.6)) mfx(S, 'stut', s.end - 16, s.end - 4, K.P([1, 2])); mfx(S, 'cut', s.end - 4, s.end); if (o.say) K.ev(s.end - 4, 'say', 50, 4, 1, { w: phon(o.say) }); };
 // call and response: a two-bar sentence written in one-beat cells, each cell a different bass
 const riffs = (K, s, o) => { const { R, P, hit, ev, low } = K, cells = o.cells, cz = o.cell || 4, rh = o.rh || ['x...', 'x.x.', 'xx.x', 'x.xx', 'x..x', 'x.x.'], n = 32 / cz, mk = () => [...Array(n)].map((_, i) => ({ p: cells[i % 4 == 0 ? 0 : 1 + (R() * (cells.length - 1) | 0)], r: P(rh), k: P(o.pit || [0, 0, 0, 12, 3, 7, 10]), w: P(o.w || [0]), v: P(['oi', 'ai', 'ao', 'ei', 'uo']) })), A_ = mk(), B_ = A_.map((c, i) => i > n * .6 ? mk()[i] : c);
@@ -76,4 +75,4 @@ const I4M = [
     fin([['pia', 4, 60], ['pad', 4, 62]]); return K.done();
   } },
 ];
-if (typeof module !== 'undefined') module.exports = { I4M, mfx, build, riffs, chops, sx };
+if (typeof module !== 'undefined') module.exports = { I4M };
