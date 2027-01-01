@@ -11,7 +11,7 @@ const glsl = s => { let o = '', i = 0; const str = q => { let a = ++i; while (s[
   const css = rd('gl/base.css') + rd(`gl/${t}.css`), body = `<canvas id=c></canvas><div id=o></div><div id=b></div>`;
   fs.writeFileSync(D + `../t/dev-${t}.html`, `<!doctype html><meta charset=utf8><meta name=viewport content="width=device-width"><title>SECOND ORDER ${t.toUpperCase()}</title><style>${css}</style><body>${body}<script>(()=>{${js.replace(/<\/script/g, '<\\/script')}})()</script>`);
   if (dev) return console.log('dev', js.length);
-  js = glsl(js); const pre = `document.title='SECOND ORDER ${t.toUpperCase()}';document.head.innerHTML+='<meta name=viewport content="width=device-width"><style>${css.replace(/\s*\n\s*/g, '').replace(/'/g, '"')}</style>';document.body.innerHTML='${body}';`;
+  js = glsl(js); const pre = `document.title='SECOND ORDER ${t.toUpperCase()}';document.head.innerHTML+='<meta name=viewport content="width=device-width"><style>${css.replace(/\s*\n\s*/g, '').replace(/'/g, '"')}</style>';document.body.removeAttribute('style');document.body.innerHTML='${body}';`;
   const m = await minify(pre + '(()=>{' + js + '})()', { ecma: 2020, compress: { passes: 2, unsafe_arrows: true, pure_getters: true }, mangle: true, format: { quote_style: 3 } }); fs.writeFileSync(`/tmp/${t}-min.js`, m.code);
   const r = pack(m.code, { params: {}, kind: 'u16', pre: '<body style="background:#000;color:#888;font:12px monospace">unpacking<script>', wait: 1 }); fs.writeFileSync(D + `../t/${t}.html`, r.out); console.log(t, 'min', m.code.length, 'file', r.out.length, 'of', c.cap);
 })().catch(e => console.log(String(e.stack).slice(0, 600), e.line, e.col));
