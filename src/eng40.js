@@ -85,8 +85,8 @@ function bank40(SR = 44100) {
   return { get: n => B[n] || (G[n] && (G[n](), B[n])), B, names: Object.keys(G) };
 }
 // the mixer: hand it a composed song, ask for blocks of stereo audio
-function engine40(S, sr) {
-  const bk = bank40(), V = [], ev = S.ev, K = S.sec * sr; let i = 0, pos = 0, lpL = 0, lpR = 0, e1 = 0;
+function engine40(S, sr, bk = bank40(), dev = 0) { // dev: 0 a 16-bit wavetable card, 1 an 8-bit 22 kHz card, 2 the PC speaker
+  let hq = 0, hL = 0, hR = 0, dc = 0; const V = [], ev = S.ev, K = S.sec * sr; let i = 0, pos = 0, lpL = 0, lpR = 0, e1 = 0;
   const PAN = { hat: .35, ohat: .35, ride: -.4, shk: -.45, tom: .2, rim: -.3, cow: .4, ep: -.2, org: .25, bell: .3, vib: .2, brs: -.25, slap: 0, flu: .1, chat: .2, vox: .1, stab: .2, pno: -.1, clap: .1 };
   const WIDE = { str: 7, pad: 8, cho: 8, pno: 3, saw: 5, hoov: 7, org: 4, reese: 5, crash: 9, orch: 6, gtrl: 0, brs: 5, stab: 6, vinyl: 9, riser: 12, syn: 4 };
   const total = Math.ceil((S.rows + 16) * K), hzr = 44100 / sr;
@@ -108,7 +108,7 @@ function engine40(S, sr) {
       }
       q.p = p; q.g = g; q.k = k; if (dead) V.splice(j, 1); }
     // the sound card's output stage: a touch of bass, then a soft ceiling
-    for (let s = 0; s < n; s++) { lpL += .012 * (L[s] - lpL); lpR += .012 * (R[s] - lpR); const a = (L[s] + lpL * .12) * S.amp, b = (R[s] + lpR * .12) * S.amp; L[s] = Math.tanh(a); R[s] = Math.tanh(b); }
+    for (let s = 0; s < n; s++) { lpL += .012 * (L[s] - lpL); lpR += .012 * (R[s] - lpR); const a = (L[s] + lpL * .12) * S.amp, b = (R[s] + lpR * .12) * S.amp; L[s] = Math.tanh(a); R[s] = Math.tanh(b); if (dev == 1) { if (!(hq++ & 1)) { hL = Math.round(L[s] * 100) / 100; hR = Math.round(R[s] * 100) / 100; } L[s] = hL; R[s] = hR; } else if (dev == 2) { const m = L[s] + R[s]; dc += .03 * (m - dc); L[s] = R[s] = (m - dc > .02 ? .16 : -.16); } }
     pos += n;
   }, bank: bk };
 }
